@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Price Comparison</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+            height: 80vh;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .chart-container {
+            flex: 1;
+            margin-right: 20px;
+        }
+
+        .about-section {
+            flex: 0.5;
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            height: 100%;
+            overflow-y: auto;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .btn-group {
+            margin-bottom: 30px;
+        }
+
+        #cryptoChart {
+            width: 100%;
+            height: 100%;
+        }
+
+        .about-section h3 {
+            margin-bottom: 20px;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="chart-container">
+            <canvas id="cryptoChart"></canvas>
+        </div>
+        <div class="about-section">
+            <h3>About Me</h3>
+            <p>Hello! I'm a cryptocurrency enthusiast and developer. I built this project to compare the prices of various cryptocurrencies and help others track the market easily. The data is fetched in real-time from the CoinGecko API and displayed dynamically. I hope this tool helps you stay informed about the crypto market!</p>
+            <p>If you have any questions or feedback, feel free to reach out!</p>
+            <p><strong>Follow me on:</strong></p>
+            <ul>
+                <li>Twitter: <a href="https://twitter.com/yourprofile" target="_blank">yourprofile</a></li>
+                <li>GitHub: <a href="https://github.com/yourprofile" target="_blank">yourprofile</a></li>
+            </ul>
+
+            <div class="btn-group text-center w-100">
+                <button class="btn btn-primary" id="barChartBtn">Bar Chart</button>
+                <button class="btn btn-secondary" id="pieChartBtn">Pie Chart</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ctx = document.getElementById('cryptoChart').getContext('2d');
+        let chart;
+
+        function fetchPrices() {
+            $.getJSON("/get_prices", function(data) {
+                const labels = Object.keys(data);
+                const prices = Object.values(data).map(item => item.usd);
+
+                if (chart) {
+                    chart.destroy();
+                }
+
+                chart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Price (USD)',
+                            data: prices,
+                            backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+            });
+        }
+
+        function renderPieChart(data) {
+            const labels = Object.keys(data);
+            const prices = Object.values(data).map(item => item.usd);
+            const total = prices.reduce((a, b) => a + b, 0);
+            const percentages = prices.map(price => (price / total) * 100);
+
+            if (chart) {
+                chart.destroy();
+            }
+
+            chart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Crypto Price Distribution',
+                        data: percentages,
+                        backgroundColor: [
+                            'rgba(54, 162, 235, 0.6)',
+                            'rgba(255, 99, 132, 0.6)',
+                            'rgba(75, 192, 192, 0.6)',
+                            'rgba(153, 102, 255, 0.6)',
+                            'rgba(255, 159, 64, 0.6)',
+                            'rgba(255, 205, 86, 0.6)',
+                            'rgba(0, 255, 255, 0.6)',
+                            'rgba(255, 0, 255, 0.6)',
+                            'rgba(255, 255, 0, 0.6)',
+                            'rgba(0, 0, 255, 0.6)'
+                        ],
+                        borderColor: [
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(255, 99, 132, 1)',
+                            'rgba(75, 192, 192, 1)',
+                            'rgba(153, 102, 255, 1)',
+                            'rgba(255, 159, 64, 1)',
+                            'rgba(255, 205, 86, 1)',
+                            'rgba(0, 255, 255, 1)',
+                            'rgba(255, 0, 255, 1)',
+                            'rgba(255, 255, 0, 1)',
+                            'rgba(0, 0, 255, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',  // Move the legend to the bottom
+                            labels: {
+                                font: {
+                                    size: 10  // Reduce the font size of legend items
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(tooltipItem) {
+                                    return tooltipItem.label + ": " + tooltipItem.raw.toFixed(2) + "%";
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        $(document).ready(function() {
+            fetchPrices();
+
+            setInterval(fetchPrices, 30000);
+
+            $('#barChartBtn').click(function() {
+                fetchPrices();
+            });
+
+            $('#pieChartBtn').click(function() {
+                $.getJSON("/get_prices", function(data) {
+                    renderPieChart(data);
+                });
+            });
+        });
+    </script>
+</body>
+</html>
